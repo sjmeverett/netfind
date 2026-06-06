@@ -1,0 +1,13 @@
+[package]
+name = "netfind"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+tokio = { version = "1", features = ["full"] }
+ratatui = "0.29"
+crossterm = "0.28"
+ipnetwork = "0.20"
+dns-lookup = "2"
+pnet_datalink = "0.35"
+surge-ping = "0.8"
