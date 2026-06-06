@@ -8,6 +8,13 @@ Pick a network interface, scan the subnet, and get a filterable list of hosts wi
 
 Download the latest release from the [releases page](https://github.com/sjmeverett/netfind/releases).
 
+<p align="center">
+  <img src="assets/interface-selection.svg" alt="Interface selection" width="620">
+</p>
+<p align="center">
+  <img src="assets/scan-results.svg" alt="Scan results with filtering" width="720">
+</p>
+
 ## Features
 
 - **No sudo**: uses ping + ARP cache instead of raw sockets
