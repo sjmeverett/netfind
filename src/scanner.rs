@@ -37,7 +37,7 @@ pub fn list_interfaces() -> Vec<(String, Ipv4Network)> {
     interfaces
 }
 
-/// Parse the system ARP table (works on macOS and Linux without sudo).
+/// Parse the system ARP table (works on macOS, Linux, and Windows without sudo).
 fn read_arp_table() -> HashMap<Ipv4Addr, String> {
     let mut table = HashMap::new();
 
@@ -48,26 +48,7 @@ fn read_arp_table() -> HashMap<Ipv4Addr, String> {
     let text = String::from_utf8_lossy(&output.stdout);
 
     for line in text.lines() {
-        // macOS: host (ip) at mac on iface ...
-        // Linux: host (ip) at mac [ether] on iface ...
-        let (Some(paren_open), Some(paren_close)) = (line.find('('), line.find(')')) else {
-            continue;
-        };
-
-        let ip_str = &line[paren_open + 1..paren_close];
-
-        let Ok(ip) = ip_str.parse::<Ipv4Addr>() else {
-            continue;
-        };
-
-        let Some(at_pos) = line.find(" at ") else {
-            continue;
-        };
-
-        let after_at = &line[at_pos + 4..];
-        let mac = after_at.split_whitespace().next().unwrap_or("").to_string();
-
-        if mac != "(incomplete)" && !mac.is_empty() {
+        if let Some((ip, mac)) = parse_arp_line(line) {
             table.insert(ip, mac);
         }
     }
@@ -75,10 +56,58 @@ fn read_arp_table() -> HashMap<Ipv4Addr, String> {
     table
 }
 
+/// Parse a single line of ARP output into (ip, mac) if valid.
+#[cfg(not(target_os = "windows"))]
+fn parse_arp_line(line: &str) -> Option<(Ipv4Addr, String)> {
+    // macOS: host (ip) at mac on iface ...
+    // Linux: host (ip) at mac [ether] on iface ...
+    let paren_open = line.find('(')?;
+    let paren_close = line.find(')')?;
+    let ip: Ipv4Addr = line[paren_open + 1..paren_close].parse().ok()?;
+
+    let at_pos = line.find(" at ")?;
+    let after_at = &line[at_pos + 4..];
+    let mac = after_at.split_whitespace().next().unwrap_or("");
+
+    if mac == "(incomplete)" || mac.is_empty() {
+        return None;
+    }
+
+    Some((ip, mac.to_string()))
+}
+
+/// Parse a single line of ARP output into (ip, mac) if valid.
+#[cfg(target_os = "windows")]
+fn parse_arp_line(line: &str) -> Option<(Ipv4Addr, String)> {
+    // Windows: "  192.168.1.1          aa-bb-cc-dd-ee-ff     dynamic"
+    let trimmed = line.trim();
+    let mut parts = trimmed.split_whitespace();
+
+    let ip: Ipv4Addr = parts.next()?.parse().ok()?;
+    let mac = parts.next()?;
+
+    // Skip header lines and incomplete entries
+    if mac.contains("---") || mac == "ff-ff-ff-ff-ff-ff" {
+        return None;
+    }
+
+    // Normalize Windows mac format (aa-bb-cc-dd-ee-ff -> aa:bb:cc:dd:ee:ff)
+    let mac = mac.replace('-', ":");
+    Some((ip, mac))
+}
+
 /// Ping an IP to populate the ARP cache.
 async fn ping_host(ip: Ipv4Addr) -> bool {
+    let ip_str = ip.to_string();
+
+    let args: &[&str] = if cfg!(target_os = "windows") {
+        &["-n", "1", "-w", "1000", &ip_str]
+    } else {
+        &["-c", "1", "-W", "1", &ip_str]
+    };
+
     let result = tokio::process::Command::new("ping")
-        .args(["-c", "1", "-W", "1", &ip.to_string()])
+        .args(args)
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
         .status()

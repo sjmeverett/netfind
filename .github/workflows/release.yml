@@ -11,8 +11,13 @@ jobs:
         include:
           - os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
+            binary: netfind
           - os: macos-latest
             target: aarch64-apple-darwin
+            binary: netfind
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            binary: netfind.exe
 
     runs-on: ${{ matrix.os }}
 
@@ -30,7 +35,8 @@ jobs:
 
       - name: Attach binary to release
         run: |
-          cp target/${{ matrix.target }}/release/netfind netfind-${{ matrix.target }}
-          gh release upload ${{ github.event.release.tag_name }} netfind-${{ matrix.target }}
+          cp target/${{ matrix.target }}/release/${{ matrix.binary }} netfind-${{ matrix.target }}${{ matrix.target == 'x86_64-pc-windows-msvc' && '.exe' || '' }}
+          gh release upload ${{ github.event.release.tag_name }} netfind-${{ matrix.target }}${{ matrix.target == 'x86_64-pc-windows-msvc' && '.exe' || '' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash

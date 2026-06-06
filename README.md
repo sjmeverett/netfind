@@ -1,17 +1,21 @@
 # netfind
 
-A fast, interactive LAN host discovery tool written in Rust. No sudo required.
+A fast, interactive LAN host discovery tool written in Rust: for Mac, Linux and Windows. (Windows version currently untested... PR if you have issues!)
+
+No sudo required!
 
 Pick a network interface, scan the subnet, and get a filterable list of hosts with IP addresses, MAC addresses, and hostnames.
 
+Download the latest release from the [releases page](https://github.com/sjmeverett/netfind/releases).
+
 ## Features
 
-- **No sudo** -- uses ping + ARP cache instead of raw sockets
-- **Interactive filter** -- press `f` and type to filter by IP, MAC, or hostname
-- **Clipboard copy** -- press `enter` to copy the selected IP (auto-detects pbcopy, xclip, xsel, wl-copy)
-- **Interface selector** -- choose which network interface to scan
-- **Live progress** -- see hosts appear as the scan runs
-- **Rescan** -- press `r` to re-scan without restarting
+- **No sudo**: uses ping + ARP cache instead of raw sockets
+- **Interactive filter**: press `f` and type to filter by IP, MAC, or hostname
+- **Clipboard copy**: press `enter` to copy the selected IP (auto-detects `pbcopy`, `xclip`, `xsel`, `wl-copy`)
+- **Interface selector**: choose which network interface to scan
+- **Live progress**: see hosts appear as the scan runs
+- **Rescan**: press `r` to re-scan without restarting
 
 ## Install
 
@@ -48,7 +52,7 @@ Run `netfind`, select an interface, and you're scanning.
 2. Ping-sweeps the subnet (64 concurrent pings via tokio)
 3. Reads the system ARP table (`arp -a`) for MAC addresses
 4. Does reverse DNS lookups for hostnames
-5. Displays results in an interactive TUI (ratatui)
+5. Displays results in an interactive TUI (`ratatui`)
 
 ## License
 
